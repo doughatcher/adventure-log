@@ -1,17 +1,8 @@
-{{/* A session's illustration, found by file name rather than front matter:
-     session pages are rewritten by the journal generator, and a key added to
-     one would not survive it. static/images/sessions/<campaign>/<page>.webp */}}
-{{ $p := .page }}
-{{ with $p.File }}
-  {{ $path := printf "images/sessions/%s/%s.webp" ($p.Params.campaign | default "") .ContentBaseName }}
-  {{ if fileExists (printf "static/%s" $path) }}
-    {{ if $.link }}
-    <a class="{{ $.class }}" href="{{ $p.Permalink }}" tabindex="-1" aria-hidden="true"><img src="{{ $path | relURL }}" alt="" loading="lazy" width="1344" height="768"></a>
-    {{ else }}
-    <figure class="{{ $.class }}">
-      <img src="{{ $path | relURL }}" alt="An illustration of this session" width="1344" height="768">
-      <figcaption>Illustration generated from this session's transcript.</figcaption>
-    </figure>
-    {{ end }}
-  {{ end }}
-{{ end }}
+{{ $art := printf "images/sessions/%s/%s.webp" .Params.campaign .File.ContentBaseName }}
+{{ if not (fileExists (printf "static/%s" $art)) }}{{ $art = "images/hero-new-moon-hall.webp" }}
+{{ if eq .Params.campaign "shard-sea" }}{{ $art = "images/sessions/shard-sea/2026-04-20-2138.webp" }}
+{{ else if lt (.Date.Format "2006-01-02") "2026-10-01" }}{{ $art = "images/sessions/courts-of-the-shadow-fey/2026-08-03-1900.webp" }}{{ end }}{{ end }}
+{{ if eq .File.ContentBaseName "2026-08-31-2327" }}{{ $art = "images/billoc.jpg" }}{{ end }}
+{{ if eq .File.ContentBaseName "2026-08-31-1900" }}{{ $art = "images/billoc.jpg" }}{{ end }}
+{{ if eq .File.ContentBaseName "2026-04-20-2138" }}{{ $art = "images/kraken.jpg" }}{{ end }}
+{{ return $art }}

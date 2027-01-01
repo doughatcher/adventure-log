@@ -17,13 +17,10 @@
   setting: The Free City of Zobeck and the Shadow Realm
   dm: Vargr Stormcaller (Chris)
   party_level: 8
-  current_location: Shadow Fey Realm — the lower court
+  current_location: The Winter Palace
   weight: 1
   blurb: >-
-    Zobeck was a free city until the Shadow Fey came to collect on a
-    hundred-year-old grant of sovereignty. Four adventurers followed the
-    Shadow Road into the fey realm to argue the point at court, where rank is
-    currency and the season itself is turning against them.
+    Four strangers from Zobeck have come to challenge a century-old claim on their city. At the fey court, an introduction can be worth a kingdom.
 
 - slug: shard-sea
   title: The Adventure Begins
@@ -35,8 +32,4 @@
   current_location: Solithar, Shard C — the Sea of Governance
   weight: 2
   blurb: >-
-    A world of fractured seas, each saturated with a different fundamental
-    force, crossed by ship and by politics. The party cleared the Shardsea of
-    Elements and the Shardsea of Nature's Wrath before making landfall in the
-    Sea of Governance, where the danger stopped being weather and started
-    being people.
+    Four travelers sail into the Sea of Governance. The first threat climbs the hull. The second is waiting for them in the streets of Solithar.

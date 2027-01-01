@@ -1,36 +1,18 @@
 {{ define "main" }}
-<div class="section-header">
-  <h1>{{ .Title }}</h1>
-  {{ with .Content }}<div>{{ . }}</div>{{ end }}
-</div>
-
-{{ $isCampaignIndex := and (eq .Kind "section") (not .Params.campaign) }}
-
-{{ if $isCampaignIndex }}
-  {{/* /sessions/ and /characters/ — the campaign chooser, not a flat list. */}}
-  {{ range sort .Sections "Params.weight" }}
-  <div class="campaign-link">
-    <h2><a href="{{ .Permalink }}">{{ .Title }}</a></h2>
-    {{ with .Content }}<div class="campaign-blurb">{{ . }}</div>{{ end }}
-    <div class="session-meta">{{ len .Pages }} {{ if eq .Section "characters" }}character{{ else }}session{{ end }}{{ if ne (len .Pages) 1 }}s{{ end }}</div>
-  </div>
-  {{ end }}
-{{ else if eq .Section "characters" }}
-<div class="char-grid">
-  {{ range .Pages }}{{ partial "char-card.html" . }}{{ end }}
-</div>
+{{ $cast := eq .Section "characters" }}{{ $all := .RegularPagesRecursive }}
+<div class="wrap archive">
+<div class="eyebrow">✦ &nbsp; Adventure Log</div>
+<h1>{{ if .Params.campaign }}{{ partial "name.html" . }}{{ else if $cast }}Characters{{ else }}Campaign journal{{ end }}</h1>
+<div class="switch"><a {{ if not .Params.campaign }}aria-current="page"{{ end }} href="{{ printf "%s/" .Section | relURL }}">All campaigns</a>{{ range hugo.Data.campaigns }}<a {{ if eq $.Params.campaign .slug }}aria-current="page"{{ end }} href="{{ printf "%s/%s/" $.Section .slug | relURL }}">{{ if eq .slug "shard-sea" }}The Shard Sea{{ else }}{{ .title }}{{ end }}</a>{{ end }}</div>
+{{ range hugo.Data.campaigns }}{{ $camp := . }}{{ $pages := where $all "Params.campaign" .slug }}
+{{ if len $pages }}
+<div class="section-head"><h2>{{ if $.Params.campaign }}{{ if $cast }}The party{{ else }}Reading order{{ end }}{{ else }}{{ if eq .slug "shard-sea" }}The Shard Sea{{ else }}{{ .title }}{{ end }}{{ end }}</h2><span></span><a href="{{ if $cast }}{{ printf "sessions/%s/" .slug | relURL }}{{ else }}{{ printf "characters/%s/" .slug | relURL }}{{ end }}">{{ if $cast }}Read journal{{ else }}Meet the party{{ end }} →</a></div>
+<p class="intro">{{ .blurb }}</p>
+{{ if $cast }}<div class="roster">{{ range $pages.ByTitle }}{{ partial "char-card.html" . }}{{ end }}</div>
 {{ else }}
-<ul class="session-list">
-  {{ range .Pages }}
-  <li class="session-item">
-    {{ partial "session-art.html" (dict "page" . "class" "session-thumb" "link" true) }}
-    <div class="session-title"><a href="{{ .Permalink }}">{{ .Title }}</a></div>
-    <div class="session-meta">
-      {{ .Date.Format "January 2, 2006" }}
-      {{ with .Params.location }}&nbsp;·&nbsp; {{ . }}{{ end }}
-    </div>
-  </li>
-  {{ end }}
-</ul>
+{{ partial "threads.html" $camp }}
+{{ range $i,$p := (where $pages "Params.notes_status" "complete").ByDate }}
+<a class="row" href="{{ .RelPermalink }}"><span class="num">{{ printf "%02d" (add 1 $i) }}</span><img loading="lazy" src="{{ partial "session-art.html" . | relURL }}" alt=""><div><small>{{ .Date.Format "January 2, 2006" }}</small><h3>{{ .Title }}</h3><p>{{ partial "teaser.html" . }}</p></div><b>→</b></a>
 {{ end }}
-{{ end }}
+{{ range slice "pending" "skipped" }}{{ $extras := where $pages "Params.notes_status" . }}{{ if len $extras }}<details><summary>{{ if eq . "pending" }}Fragments and gaps{{ else }}Nights off{{ end }} · {{ len $extras }}</summary>{{ range $extras.ByDate }}<a class="fragment" href="{{ .RelPermalink }}">{{ .Date.Format "Jan 2, 2006" }} &nbsp; · &nbsp; {{ .Title }} →</a>{{ end }}</details>{{ end }}{{ end }}
+{{ end }}{{ end }}{{ end }}</div>{{ end }}

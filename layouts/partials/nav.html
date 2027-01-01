@@ -1,7 +1,4 @@
-<nav>
-  <a href="{{ .Site.BaseURL }}" class="site-title">&#9876;&#xFE0E; <span>{{ .Site.Title }}</span></a>
-  <a href="{{ "sessions/" | absURL }}">Sessions</a>
-  <a href="{{ "characters/" | absURL }}">Characters</a>
-  <div class="sep"></div>
-  <a href="https://github.com/doughatcher/adventure-log" target="_blank" class="github-link">GitHub &#8599;</a>
-</nav>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap nav"><a class="brand" href="{{ site.Home.RelPermalink }}">{{ partial "mark.html" . }}Adventure Log</a>
+<nav aria-label="Main">{{ range slice site.Home (site.GetPage "/sessions") (site.GetPage "/characters") }}<a href="{{ .RelPermalink }}" {{ if eq .Section $.Section }}aria-current="page"{{ end }}>{{ if .IsHome }}Home{{ else if eq .Section "sessions" }}Journal{{ else }}Characters{{ end }}</a>{{ end }}</nav>
+<button class="search" aria-label="Search the journal" data-find><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="M15 15 22 22"/></svg><span>Search</span><kbd>/</kbd></button></div></header>

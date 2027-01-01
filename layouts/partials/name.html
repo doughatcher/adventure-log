@@ -1,0 +1,1 @@
+{{ if eq .Params.campaign "shard-sea" }}{{ return "The Shard Sea" }}{{ end }}{{ return (index (where hugo.Data.campaigns "slug" .Params.campaign) 0).title }}

@@ -1,0 +1,16 @@
+{{ $items := slice }}
+{{ if eq .slug "courts-of-the-shadow-fey" }}
+{{ $items = slice
+ (dict "title" "The price of a fireball" "body" "Aldric’s blast on the Shadow Road breaks a wardstone. Repairing it earns him a title. His first real use for that title is to give a goblin a fair hearing." "dates" (slice "07-27" "08-31"))
+ (dict "title" "How to get a puppy into a palace" "body" "Start with the kennel master, wait for a royal request, and allow six hours for training. Keep an eye on what the princess gives up in return." "dates" (slice "08-31" "09-21" "09-28" "10-12"))
+ (dict "title" "A question of honor" "body" "A dying Raven, an unexplained wound, a challenge and a dagger. Vaelith’s secret remains hers. Where did the accusation of poisoning begin?" "dates" (slice "09-21" "09-28"))
+ (dict "title" "Who watches the watchers?" "body" "The glow in a dragonette’s eyes fades near Tam. Look again at the two little creatures watching the Gray Ladies knit. The party suspects surveillance. Who could be on the other end?" "dates" (slice "10-12"))
+}}
+{{ else }}
+{{ $items = slice (dict "title" "The limits of protection" "body" "A ward keeps fear and enchantment at bay on the ship. On land a berserker can shrug off much of a knife wound. Both defenses leave a dangerous opening." "dates" (slice "04-20" "05-18"))
+ (dict "title" "The Scarecrow" "body" "A weaponsmith offers a lead on work. Someone in the lower streets takes an interest in the survivors. Whether that stranger speaks for the rebels remains uncertain." "dates" (slice "05-18")) }}
+{{ end }}
+<details class="clues"><summary>Follow the clues <small>Story spoilers</small></summary>
+{{ $slug := .slug }}{{ range $items }}{{ $item := . }}<section><h3>{{ .title }}</h3><p>{{ .body }}</p>
+{{ range (where site.RegularPages "Params.campaign" $slug).ByDate }}{{ if in $item.dates (.Date.Format "01-02") }}<a href="{{ .RelPermalink }}">{{ .Date.Format "Jan 2" }} · {{ .Title }} →</a>{{ end }}{{ end }}
+</section>{{ end }}</details>

@@ -1,12 +1,9 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>{{ partial "head.html" . }}</head>
-<body>
+<!doctype html><html lang="en"><head>{{ partial "head.html" . }}</head><body>
 {{ partial "nav.html" . }}
-<main>{{ block "main" . }}{{ end }}</main>
-<footer>
-  <p>{{ .Site.Title }} &mdash; <a href="https://github.com/doughatcher/adventure-log">doughatcher/adventure-log</a></p>
-  <p>Sessions are recorded and transcribed at the table with <a href="https://transcripts.doughatcher.com">Transcripts</a>, entirely on device.</p>
-</footer>
-</body>
-</html>
+<main id="main">{{ block "main" . }}{{ end }}</main>
+<footer><div class="wrap"><a class="brand" href="{{ site.Home.RelPermalink }}">{{ partial "mark.html" . }}Adventure Log</a><a href="{{ "sessions/" | relURL }}">Journal</a><a href="{{ "characters/" | relURL }}">Characters</a><a href="#main">Back to top ↑</a></div></footer>
+<dialog id="finder" aria-label="Search"><div class="lookup"><input type="search" autofocus placeholder="Search stories and characters" aria-label="Search stories and characters"><button aria-label="Close search" data-close>×</button></div>
+<p role="status"></p><div class="results">{{ range where site.RegularPages "Params.notes_status" "ne" "skipped" }}
+<a href="{{ .RelPermalink }}" data-q="{{ .Plain | lower }} {{ .Title | lower }} {{ .Params.class | lower }} {{ partial "name.html" . | lower }} {{ .Date.Format "2006-01-02" }} {{ .Date.Format "January 2" | lower }}"><small>{{ partial "name.html" . }} · {{ if eq .Section "sessions" }}{{ .Date.Format "Jan 2" }}{{ else }}Character{{ end }}</small>{{ .Title }}</a>
+{{ end }}</div></dialog>
+<script>{{ partial "reader.html" . | safeJS }}</script></body></html>

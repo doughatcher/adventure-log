@@ -1,9 +1,10 @@
+disableKinds = ["taxonomy", "term"]
 baseURL = "https://doughatcher.github.io/adventure-log/"
-languageCode = "en-us"
+locale = "en-us"
 title = "Adventure Log"
 
 [params]
-  description = "Two campaigns, one table — living journals generated from live session telemetry"
+  description = "Two campaigns, one table. Read the adventures of the Shadow Fey and the Shard Sea."
 
 # Per-campaign facts live in data/campaigns.yaml, not here. There is more than
 # one campaign and site params can only describe one of them, which is how the

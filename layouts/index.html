@@ -1,65 +1,19 @@
 {{ define "main" }}
-<header class="opener">
-  <img src="{{ "images/hero-new-moon-hall.webp" | relURL }}" alt="Four adventurers enter the New Moon Hall of the Shadow Fey court: a diviner holding up a black opal, a swashbuckler with a rapier, an elf druid with a herb-wrapped staff and a hooded ranger, under a vaulted sky full of crows" width="1344" height="768">
-  <div class="opener-text">
-    <h1>{{ .Site.Title }}</h1>
-    <p class="tagline">{{ .Site.Params.description }}</p>
-  </div>
-  <p class="opener-credit">Illustration generated from the 31 August session transcript with Z-Image Turbo.</p>
-</header>
-{{ .Content }}
-
-{{ range sort .Site.Data.campaigns "weight" }}
-  {{ $slug := .slug }}
-  {{ $sessions := where (where $.Site.RegularPages "Section" "sessions") "Params.campaign" $slug }}
-  {{ $chars := where (where $.Site.RegularPages "Section" "characters") "Params.campaign" $slug }}
-  <section class="campaign">
-    <div class="campaign-head">
-      <h2><a href="{{ (printf "sessions/%s/" $slug) | relURL }}">{{ .title }}</a></h2>
-      <span class="campaign-status {{ .status }}">{{ .status }}</span>
-    </div>
-    <p class="campaign-blurb">{{ .blurb }}</p>
-    <dl class="campaign-facts">
-      <dt>Setting</dt><dd>{{ .setting }}</dd>
-      <dt>DM</dt><dd>{{ .dm }}</dd>
-      <dt>Level</dt><dd>{{ .party_level }}</dd>
-      {{ with .current_location }}<dt>Last seen</dt><dd>{{ . }}</dd>{{ end }}
-    </dl>
-
-    <div class="home-sections">
-      <div class="home-section">
-        <h3>&#9676; Recent Sessions</h3>
-        {{ with first 4 $sessions }}
-        <ul class="session-list">
-          {{ range . }}
-          <li class="session-item">
-            {{ partial "session-art.html" (dict "page" . "class" "session-thumb" "link" true) }}
-            <div class="session-title"><a href="{{ .Permalink }}">{{ .Title }}</a></div>
-            <div class="session-meta">
-              {{ .Date.Format "January 2, 2006" }}
-              {{ with .Params.location }}&nbsp;·&nbsp; {{ . }}{{ end }}
-            </div>
-          </li>
-          {{ end }}
-        </ul>
-        <a class="more" href="{{ (printf "sessions/%s/" $slug) | relURL }}">All sessions &rarr;</a>
-        {{ else }}
-        <p class="empty">No sessions logged yet.</p>
-        {{ end }}
-      </div>
-
-      <div class="home-section">
-        <h3>&#9678; Party</h3>
-        {{ if $chars }}
-        <div class="char-grid" style="grid-template-columns:1fr">
-          {{ range $chars }}{{ if ne .Params.status "dead" }}{{ partial "char-card.html" . }}{{ end }}{{ end }}
-        </div>
-        <a class="more" href="{{ (printf "characters/%s/" $slug) | relURL }}">Full roster &rarr;</a>
-        {{ else }}
-        <p class="empty">Roster appears after the first session.</p>
-        {{ end }}
-      </div>
-    </div>
-  </section>
-{{ end }}
+{{ $chapters := (where (where site.RegularPages "Section" "sessions") "Params.notes_status" "complete").ByDate.Reverse }}
+{{ with index $chapters 0 }}
+<section class="hero">
+<img class="cover" src="{{ partial "session-art.html" . | relURL }}" alt="" fetchpriority="high">
+<div class="wrap"><div class="lede">
+<div class="eyebrow"><b>✦</b> {{ partial "name.html" . }}</div>
+<h1>{{ if eq .Title "The Princess and the Gray Ladies" }}The Princess<br><em>and the Gray Ladies</em>{{ else }}{{ .Title }}{{ end }}</h1>
+<p>{{ partial "teaser.html" . }}</p>
+<div class="actions"><a class="cta" href="{{ .RelPermalink }}"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none" aria-hidden="true"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/></svg> Read latest chapter</a>
+<span>{{ .Date.Format "Oct 2, 2006" }} <i></i> {{ .ReadingTime }} min read</span></div></div></div>
+</section>{{ end }}
+<div class="wrap home">
+<div class="section-head"><h2>Earlier chapters</h2><span></span><a href="{{ "sessions/" | relURL }}">View journal <b>→</b></a></div>
+<div class="cards">{{ range first 3 (after 1 $chapters) }}{{ partial "card.html" . }}{{ end }}</div>
+<div class="section-head"><h2>Explore the campaigns</h2><span></span></div>
+<div class="worlds">{{ range hugo.Data.campaigns }}{{ $group := where $chapters "Params.campaign" .slug }}
+<a class="world" href="{{ printf "sessions/%s/" .slug | relURL }}"><img loading="lazy" src="{{ partial "session-art.html" (index $group.Reverse 0) | relURL }}" alt=""><div><div class="stamp">{{ len $group }} chapters · {{ .system }}</div><h3>{{ if eq .slug "shard-sea" }}The Shard Sea{{ else }}{{ .title }}{{ end }} →</h3><p>{{ .blurb }}</p></div></a>{{ end }}</div></div>
 {{ end }}

@@ -1,18 +1,17 @@
 ---
-ac: 13
+title: Aldric Voss
 campaign: courts-of-the-shadow-fey
 class: Wizard / Divination
-hp_current: 0
-hp_max: 0
-last_updated: '2026-09-23'
-player: Doug (superterran)
 slug: aldric-voss
-status: alive
-title: Aldric Voss
+description: A wizard with a gift for foresight and a memorable blind spot around fire.
+scenes:
+- '2026-07-27'
+- '2026-08-31'
+- '2026-10-12'
 ---
 
-A human wizard who approaches the arcane with enough confidence to sometimes outpace his own caution. Divination gives him Portent — the ability to roll dice at dawn and slot predetermined results into moments that matter. This did not help him during the Shadow Road crossing, when a fireball of his own making briefly ended his participation in the journey. He was revived. His companions noted, with the restraint of people who have been through a lot together, that Portent applies to *others'* dice, not to consequences one has authored.
+Aldric rolls the future over in his hands every morning. His Portent lets him set aside a result and bring it to bear later, when the course of a fight or a difficult conversation hangs on a single roll.
 
-At the Shadow Fey palace, Aldric faced the accounting for that fireball directly. Summoned before King Mago over the destroyed wardstone, he did not deflect or apologize his way through it — he inspected the damage, understood what the stone actually was, and repaired it. Improved it. Ten-Pound Hammer accepted the work. This is the best possible outcome from a problem you caused yourself, and Aldric reached it through exactly the scholarly instinct that made the problem possible in the first place.
+On the Shadow Road he died in his own fireball. His friends got him back. The wardstone caught in the blast needed a different sort of attention, and putting it right earned him a position as Reader of the Lower Court.
 
-The appointment as Reader of the Lower Court was not something Aldric sought, but he carried it. When Billoc the mute goblin stood accused of theft with his hands bound — rendered voiceless in the most literal way by a system apparently uninterested in his defense — Aldric saw the problem clearly. Free the hands, hear the testimony, find the absence of proof. It is the kind of legal reasoning that requires less cleverness than simple attention, and Aldric paid it. Billoc walked free. In a court where status is everything, Aldric arrived this session deep in debt and leaves it at seven, which suggests he is beginning to understand what this place actually rewards.
+His best work in office took no magic at all. A defendant was trying to sign with his hands tied. Aldric asked for the bindings to come off.
