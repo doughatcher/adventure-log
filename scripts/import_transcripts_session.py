@@ -1,47 +1,14 @@
 #!/usr/bin/env python3
-"""Turn a finished Transcripts session into a journal archive under data/sessions/.
+"""Check recording bounds locally. Public imports are disabled.
 
-Transcripts (the Mac recorder) files one Markdown document per recording. An
-evening at the table is several of those, and its `onComplete` hook hands us all
-of them at once. This script folds them into the single `transcript.md` that
-`generate_journal.py` reads, and opens a pull request rather than pushing to
-main — the repository is public, and a session should be looked at by a person
-before it is.
-
-    scripts/import_transcripts_session.py \
-        --campaign courts-of-the-shadow-fey \
-        --slug 2026-08-31-1927 \
-        --started-at 2026-08-31T23:27:53Z \
-        --transcripts "$(cat paths.txt)"
-
-The table runs two campaigns in alternation, so `--campaign` is required rather
-than defaulted. A default would be right most weeks and quietly wrong the week
-the group switches games, and the cost of being wrong is a night filed under a
-party that was not there — which is exactly the mess this flag exists to
-prevent. Give each campaign its own session profile in Transcripts' routing.json
-and let `${sessionID}` supply the value; picking the session then *is* picking
-the game.
-
-The one rule worth stating plainly: **nothing before the session start is
-published.** A recording often begins well before the game does — the recorder
-may have been running through a work call all afternoon — and this repository is
-public. Turns are stamped relative to their own recording's start, so combining
-that with each document's `recorded_at` gives a real wall-clock time for every
-line, and anything earlier than the session is dropped.
-
-If a document cannot be placed on that timeline (an older transcript written
-before Transcripts stamped its turns), the script refuses rather than guessing.
-Publishing an untrimmed transcript to a public site is not a recoverable
-mistake.
+Use --dry-run with synthetic data for diagnostics. Send only reviewed journal
+prose to the public repository. Raw audio and transcripts stay private.
 """
-
 from __future__ import annotations
 
 import argparse
 import datetime as dt
-import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -159,32 +126,6 @@ def collect_turns(paths: list[Path], session_start: dt.datetime,
     return turns, stats
 
 
-def render(turns, session_start, session_end, stats, slug) -> str:
-    head = [
-        f"# Session transcript — {slug}",
-        "",
-        f"Recorded by Transcripts. Session ran from {session_start:%Y-%m-%d %H:%M} UTC"
-        + (f" to {session_end:%H:%M} UTC." if session_end else "."),
-        "",
-        f"{stats['kept']} turns from {stats['documents']} recording(s).",
-    ]
-    if stats["dropped_before_session"]:
-        head.append(
-            f"{stats['dropped_before_session']} turns recorded before the session started were "
-            "left out — the recorder was running before the game began."
-        )
-    if stats["dropped_after_session"]:
-        head.append(f"{stats['dropped_after_session']} turns after the session ended were left out.")
-    head += ["", "---", ""]
-
-    body = [f"**{speaker}:** {text}" for _, speaker, text in turns]
-    return "\n".join(head) + "\n" + "\n\n".join(body) + "\n"
-
-
-def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
-    return subprocess.run(cmd, cwd=REPO, text=True, capture_output=True, **kw)
-
-
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--campaign", required=True,
@@ -196,7 +137,7 @@ def main() -> int:
                     help="Newline-separated transcript paths (Transcripts' ${transcripts})")
     ap.add_argument("--branch")
     ap.add_argument("--dry-run", action="store_true", help="Write nothing; print what would happen")
-    ap.add_argument("--no-pr", action="store_true", help="Write and commit locally, open no PR")
+    ap.add_argument("--no-pr", action="store_true", help="Legacy flag. All writes disabled")
     args = ap.parse_args()
 
     campaigns = known_campaigns()
@@ -227,125 +168,10 @@ def main() -> int:
         print("✗ no turns fall inside the session window — nothing to publish", file=sys.stderr)
         return 3
 
-    out_dir = REPO / "data" / "sessions" / args.slug
-    doc = render(turns, session_start, session_end, stats, args.slug)
-
-    print(f"  {stats['kept']} turns kept, {stats['dropped_before_session']} dropped from before "
-          f"the session, {stats['dropped_after_session']} from after")
-    print(f"  speakers: {', '.join(sorted({s for _, s, _ in turns}))}")
-    if args.dry_run:
-        print(f"  would write {out_dir / 'transcript.md'} ({len(doc)} bytes)")
-        return 0
-
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "transcript.md").write_text(doc, encoding="utf-8")
-    print(f"✓ wrote {out_dir / 'transcript.md'}")
-
-    # The journal generator reads the campaign from state.json and refuses to
-    # guess when it is absent, so an import that skipped this would sit
-    # unprocessed. Merge rather than overwrite: a state.json may already be here
-    # if the live app archived the session first.
-    state_path = out_dir / "state.json"
-    state = {}
-    if state_path.exists():
-        try:
-            state = json.loads(state_path.read_text())
-        except Exception:
-            state = {}
-    state["campaign"] = args.campaign
-    state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
-    print(f"✓ recorded campaign '{args.campaign}' in {state_path.name}")
-
-    # The journal generator skips any session page whose frontmatter says
-    # `generated: false` — it reads that as "a person wrote this, leave it
-    # alone". A scheduling stub carries the same flag, so it silently blocks its
-    # own session from ever being written. Clear it, but only when the stub has
-    # no prose worth protecting.
-    unblocked = unblock_stub(args.campaign, session_start.strftime("%Y-%m-%d"))
-    if unblocked:
-        print(f"✓ cleared the generated:false flag on {unblocked.name} so the journal can write it")
-
-    if args.no_pr:
-        return 0
-    return open_pr(args.slug, args.branch or f"session/{args.slug}", stats, args.campaign)
-
-
-def unblock_stub(campaign: str, date_str: str) -> Path | None:
-    """Let the generator write a date's page, if only a stub stands there.
-
-    Deliberately conservative: a page with real prose is left exactly as it is,
-    because `generated: false` is also how a hand-written entry protects itself
-    and overwriting one would be the worst thing this script could do.
-
-    The one exception is a page whose frontmatter carries `notes_status:` —
-    that key is written only by the scheduling sweeps, never by a person or
-    the generator, so however long its status notes have grown it is a stub,
-    and its prose is attendance bookkeeping preserved in git history. Without
-    this, a sweep that narrates the scheduling chatter past ~900 chars
-    permanently blocks its own session's journal entry (Session 9 needed a
-    manual flip for exactly this reason).
-    """
-    sessions = REPO / "content" / "sessions" / campaign
-    for path in sorted(sessions.glob(f"{date_str}*.md")):
-        text = path.read_text(encoding="utf-8")
-        end = text.find("\n---\n", 4)
-        if end == -1:
-            continue
-        frontmatter = text[4:end]
-        is_sweep_stub = any(line.startswith("notes_status:") for line in frontmatter.splitlines())
-        body = text[end + 5:].strip()
-        # A stub is scheduling notes, not an account of a session. Anything
-        # substantial is somebody's writing — unless the sweeps marked the
-        # page as theirs.
-        if not is_sweep_stub and len(body) > 900:
-            print(f"  leaving {path.name} alone — it already has prose ({len(body)} chars)")
-            continue
-        if "generated: false" not in text:
-            continue
-        path.write_text(text.replace("generated: false", "generated: true", 1), encoding="utf-8")
-        return path
-    return None
-
-
-def open_pr(slug: str, branch: str, stats: dict, campaign: str) -> int:
-    run(["git", "checkout", "-B", branch])
-    run(["git", "add", "data/sessions", "content/sessions"])
-    status = run(["git", "status", "--porcelain"])
-    if not status.stdout.strip():
-        print("  nothing changed — no pull request opened")
-        return 0
-
-    message = (
-        f"Add session archive {slug} ({campaign})\n\n"
-        f"Imported from Transcripts: {stats['kept']} turns across {stats['documents']} recording(s).\n"
-        f"{stats['dropped_before_session']} turns recorded before the session started were excluded."
-    )
-    commit = run(["git", "commit", "-m", message])
-    if commit.returncode != 0:
-        print(f"✗ commit failed: {commit.stderr}", file=sys.stderr)
-        return 1
-
-    push = run(["git", "push", "-u", "origin", branch])
-    if push.returncode != 0:
-        print(f"✗ push failed: {push.stderr}", file=sys.stderr)
-        return 1
-
-    pr = run([
-        "gh", "pr", "create",
-        "--title", f"Session archive {slug} ({campaign})",
-        "--body",
-        "Imported from Transcripts by `scripts/import_transcripts_session.py`.\n\n"
-        f"- Campaign: **{campaign}**\n"
-        f"- {stats['kept']} turns across {stats['documents']} recording(s)\n"
-        f"- {stats['dropped_before_session']} turns from before the session start were excluded\n\n"
-        "Merging this to `main` triggers the campaign-journal workflow, which generates the "
-        "narrative entry and deploys to Pages. **Read the transcript before merging** — this "
-        "repository is public.",
-    ])
-    if pr.returncode != 0:
-        print(f"✗ gh pr create failed: {pr.stderr}", file=sys.stderr)
-        return 1
-    print(f"✓ {pr.stdout.strip()}")
+    if not args.dry_run:
+        print("Private intake only. No raw archives, commits, or pull requests.", file=sys.stderr)
+        return 2
+    print(f"Validation only: {stats['kept']} turns. No files written.")
     return 0
 
 

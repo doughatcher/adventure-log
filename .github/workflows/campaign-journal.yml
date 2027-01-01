@@ -1,71 +1,99 @@
 name: Campaign Journal
-
 on:
-  push:
-    branches: [main]
-    paths:
-      - "data/sessions/**"
-      - "data/campaigns.yaml"
-      - "content/**"
-      - "layouts/**"
-      - "static/**"
-      - "assets/**"
-      - "hugo.toml"
-      - ".github/workflows/**"
   workflow_dispatch:
-
+    inputs:
+      session:
+        description: 'Reviewed page under content/sessions, without .md (campaign/YYYY-MM-DD-HHMM)'
+        type: string
+        required: true
+      approved_sha256:
+        description: SHA-256 of the exact public Markdown reviewed by Doug
+        type: string
+        required: true
+      revision:
+        description: Full reviewed main commit SHA
+        type: string
+        required: true
+      publish:
+        description: Deploy the entire reviewed site to Pages
+        type: boolean
+        default: false
 permissions:
-  contents: write
-  pages: write
-  id-token: write
-
+  contents: read
+concurrency:
+  group: campaign-journal-pages
+  cancel-in-progress: false
+env:
+  SESSION: ${{ inputs.session }}
 jobs:
-  generate-and-deploy:
-    runs-on: ubuntu-latest
+  build:
+    if: github.repository == 'doughatcher/adventure-log' && github.ref == 'refs/heads/main' && github.actor == 'superterran' && github.triggering_actor == 'superterran'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      rendered: ${{ steps.build.outputs.rendered }}
+    steps:
+      - name: Require the exact approved revision
+        env:
+          REVIEWED: ${{ inputs.revision }}
+        run: test "$REVIEWED" = "$GITHUB_SHA"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /content/
+            /layouts/
+            /static/
+            /data/campaigns.yaml
+            /hugo.toml
+            /.github/scripts/review_journal.py
+      - name: Install verified Hugo
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/gohugoio/hugo/releases/download/v0.167.0/hugo_0.167.0_linux-amd64.tar.gz -o hugo.tgz
+          echo '4d84519b9f619e6d4c3fb45a50157abeabeb724f859c60605f44c23def6e1169  hugo.tgz' | sha256sum -c -
+          tar -xzf hugo.tgz hugo
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - id: build
+        env:
+          APPROVED_SHA256: ${{ inputs.approved_sha256 }}
+        run: python3 -ISB .github/scripts/review_journal.py build
+      - if: inputs.publish
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: public
+  deploy:
+    needs: build
+    if: inputs.publish && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
+      url: ${{ steps.pages.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Install Python deps
-        run: pip install anthropic python-frontmatter pyyaml
-
-      - name: Generate journal content
+      - name: Reject superseded main
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: python .github/scripts/generate_journal.py
-
-      - name: Commit generated content
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add content/ context/
-          git diff --staged --quiet || git commit -m "chore: update campaign journal [skip ci]"
-          git pull --rebase -X theirs origin main
-          git push || true
-
-      - name: Setup Hugo
-        uses: peaceiris/actions-hugo@v3
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+  verify:
+    needs: [build, deploy]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          hugo-version: "latest"
-
-      - name: Build Hugo site
-        run: hugo --minify
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: public/
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/scripts/review_journal.py
+      - name: Verify exact served page including approved revision
+        env:
+          RENDERED: ${{ needs.build.outputs.rendered }}
+        run: python3 -ISB .github/scripts/review_journal.py verify
